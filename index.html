@@ -1074,7 +1074,8 @@ const I18N={
     modes:{Walk:"Marche",Cycle:"Vélo",Drive:"Voiture"},
   }
 };
-let LANG=(()=>{try{const s=localStorage.getItem('wtb_lang');if(s==='en'||s==='fr')return s;}catch(e){}
+let LANG=(()=>{const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='fr')return q;
+  try{const s=localStorage.getItem('wtb_lang');if(s==='en'||s==='fr')return s;}catch(e){}
   return (navigator.language||'en').toLowerCase().startsWith('fr')?'fr':'en';})();
 function t(id,...a){const v=(I18N[LANG]&&I18N[LANG][id])??(I18N.en[id]);return typeof v==='function'?v(...a):v;}
 // indexed-name helpers so the data structures (keys/weights/projects) stay English-stable
