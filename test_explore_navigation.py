@@ -296,13 +296,13 @@ const setTimeout=()=>{},ipLoc=()=>{};
 
 
 @pytest.mark.parametrize(("lat", "lon"), [(41.39, 2.17), (45.5, -73.6), (49.28, -123.12)])
-def test_location_outside_canada_starts_in_montreal(lat, lon):
+def test_location_outside_canada_shows_canada_and_routes_from_montreal(lat, lon):
     src = TEMPLATE.read_text()
     script = """
 let _selectionSeq=0,success;const steps=[];
 const BB={minlon:-141,maxlon:-52,minlat:41,maxlat:84};
 const setStartLabel=label=>steps.push({label}),t=id=>id;
-const map={jumpTo:o=>steps.push({jump:o})},setStart=(...args)=>steps.push({start:args});
+const CANADA_VIEW='canada',map={jumpTo:o=>steps.push({jump:o}),fitBounds:b=>steps.push({fit:b})},setStart=(...args)=>steps.push({start:args});
 const navigator={geolocation:{getCurrentPosition(ok){success=ok;}}};
 const setTimeout=()=>{},ipLoc=()=>{};
 """
@@ -310,9 +310,8 @@ const setTimeout=()=>{},ipLoc=()=>{};
     script += f"locateMe();success({{coords:{{latitude:{lat},longitude:{lon}}}}});console.log(JSON.stringify(steps));"
     out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     steps = json.loads(out.stdout)
-    jump = next(s["jump"] for s in steps if "jump" in s)
     start = next(s["start"] for s in steps if "start" in s)
     if (lat, lon) == (41.39, 2.17):
-        assert jump["center"] == [-73.5673, 45.5017] and start[2] == "loc_outside"
+        assert {"fit": "canada"} in steps and start == [45.5017, -73.5673, "loc_outside"]
     else:
-        assert jump["center"] == [lon, lat] and start[2] == "my_loc_short"
+        assert {"jump": {"center": [lon, lat], "zoom": 7}} in steps and start[2] == "my_loc_short"
