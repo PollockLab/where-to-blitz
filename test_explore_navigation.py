@@ -293,3 +293,23 @@ const setTimeout=()=>{},ipLoc=()=>{};
     script += "locateMe();_selectionSeq++;success({coords:{latitude:49,longitude:-123}});failure();console.log(JSON.stringify(steps));"
     out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     assert json.loads(out.stdout) == [{"label": "locating"}]
+
+
+@pytest.mark.parametrize(("lat", "lon", "jumps"), [(41.39, 2.17, False), (45.5, -73.6, True)])
+def test_location_outside_canada_keeps_the_national_view(lat, lon, jumps):
+    src = TEMPLATE.read_text()
+    script = """
+let _selectionSeq=0,success;const steps=[];
+const BB={minlon:-141,maxlon:-52,minlat:41,maxlat:84};
+const setStartLabel=label=>steps.push({label}),t=id=>id;
+const map={jumpTo:o=>steps.push({jump:o})},setStart=(...args)=>steps.push({start:args});
+const navigator={geolocation:{getCurrentPosition(ok){success=ok;}}};
+const setTimeout=()=>{},ipLoc=()=>{};
+"""
+    script += _function(src, "locateMe")
+    script += f"locateMe();success({{coords:{{latitude:{lat},longitude:{lon}}}}});console.log(JSON.stringify(steps));"
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    steps = json.loads(out.stdout)
+    assert any("jump" in s for s in steps) is jumps
+    if not jumps:
+        assert steps[-1] == {"label": "loc_outside"}

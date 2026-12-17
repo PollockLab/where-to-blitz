@@ -743,7 +743,7 @@ const I18N={
     legendtap_plan_start:"Tap the map to set your start.",
     legendtap_plan_dest:"Tap the map to choose your destination.",
     near:"near", here:"here", my_loc_short:"my location", my_area_ip:"my area (from IP)",
-    locating:"locating…", loc_unavail:"location unavailable — try the search above",
+    locating:"locating…", loc_unavail:"location unavailable — try the search above", loc_outside:"outside Canada, tap the map or search",
     cells_loading:t=>`Loading ${t}…`,
     prospects_where_start:"Around your start", pop_go_title2:"Your destination",
     prospects_lookup:"Looking up what lives here…",
@@ -1019,7 +1019,7 @@ const I18N={
     legendtap_plan_start:"Touchez la carte pour définir votre départ.",
     legendtap_plan_dest:"Touchez la carte pour choisir votre destination.",
     near:"près de", here:"ici", my_loc_short:"ma position", my_area_ip:"ma région (selon l'IP)",
-    locating:"localisation…", loc_unavail:"position indisponible — utilisez la recherche ci-dessus",
+    locating:"localisation…", loc_unavail:"position indisponible — utilisez la recherche ci-dessus", loc_outside:"hors du Canada, touchez la carte ou cherchez",
     cells_loading:t=>`Chargement de ${t}…`,
     prospects_where_start:"Près de votre départ", pop_go_title2:"Votre destination",
     prospects_lookup:"Recherche de ce qui vit ici…",
@@ -2846,7 +2846,9 @@ psEl.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const
 document.addEventListener('click',e=>{if(!srEl.contains(e.target)&&e.target!==psEl)closeResults();});
 function locateMe(){setStartLabel(t('locating'));
   const selection=_selectionSeq;let done=false;
-  const ok=(lat,lon,how)=>{if(done||selection!==_selectionSeq)return;done=true;map.jumpTo({center:[lon,lat],zoom:7});setStart(lat,lon,how);};   // idempotent: GPS resolving after the IP fallback fired can't double-set
+  const ok=(lat,lon,how)=>{if(done||selection!==_selectionSeq)return;done=true;
+    if(lat<BB.minlat||lat>BB.maxlat||lon<BB.minlon||lon>BB.maxlon){setStartLabel(t('loc_outside'));return;}   // outside Canada: keep the national view, not an empty foreign map
+    map.jumpTo({center:[lon,lat],zoom:7});setStart(lat,lon,how);};   // idempotent: GPS resolving after the IP fallback fired can't double-set
   const fail=()=>{if(!done&&selection===_selectionSeq)setStartLabel(t('loc_unavail'));};                                            // never clobber a successful locate
   if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>ok(p.coords.latitude,p.coords.longitude,t('my_loc_short')),()=>{if(!done&&selection===_selectionSeq)ipLoc(ok,fail);},{timeout:6000});setTimeout(()=>{if(!done&&selection===_selectionSeq)ipLoc(ok,fail);},6500);}else ipLoc(ok,fail);}
 document.getElementById('setMe').onclick=locateMe;
