@@ -315,3 +315,17 @@ const setTimeout=()=>{},ipLoc=()=>{};
         assert {"fit": "canada"} in steps and start == [45.5017, -73.5673, "loc_outside"]
     else:
         assert {"jump": {"center": [lon, lat], "zoom": 7}} in steps and start[2] == "my_loc_short"
+
+
+@pytest.mark.parametrize(("search", "stored", "want"), [("?lang=fr", "en", "fr"), ("?lang=en", "fr", "en"), ("?lang=de", "fr", "fr"), ("", None, "en")])
+def test_lang_query_beats_the_stored_language(search, stored, want):
+    src = TEMPLATE.read_text()
+    start = src.index("let LANG=")
+    end = src.index("})();", start) + len("})();")
+    script = f"""
+const location={{search:{json.dumps(search)}}},navigator={{language:'en-CA'}};
+const localStorage={{getItem:()=>{json.dumps(stored)}}};
+{src[start:end]}
+console.log(LANG);"""
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == want
